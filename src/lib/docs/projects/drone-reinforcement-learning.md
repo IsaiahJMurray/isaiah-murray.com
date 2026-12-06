@@ -77,12 +77,14 @@ Attempting to speed up the drone I removed a penalty correlated with the linear 
   <source src="/images/projects/drone_reinforcement_learning/2026-11-28_19-13-46.mp4" type="video/mp4">
 </video>
 I removed the frame interpolation and the drone became much faster. In this iteration it is still blind (no observations aside from IMU) but the trees are sparse enough to have little impact.
+
 #### November 28, 2026 (19:50:25)
 
 <video controls playsinline preload="none">
   <source src="/images/projects/drone_reinforcement_learning/2026-11-28_19-50-25.mp4" type="video/mp4">
 </video>
 This test incorperated realistic motor lag and latency. To support real world testing I want to introduce significant signal noise to ensure a robust protocol. You can clearly see the difference with this drones flight path compared to the last "ideal" simulation.
+
 #### November 28, 2026 (20:55:31)
 
 <video controls playsinline preload="none">
@@ -91,6 +93,7 @@ This test incorperated realistic motor lag and latency. To support real world te
 
 With the interest of forcing high-velocity navigation, I greatly increased the tree density. The drones in this simulation are still blind to provide a worst-case baseline and crash frequently.
 Notably, the tree density is tied to a curriculum state. The trees gradually increase up till halfway through a training run, where they reach a consistent density and let the drone begin working on obstacle avoidance.
+
 #### November 28, 2026 (22:14:12)
 
 <video controls playsinline preload="none">
@@ -98,6 +101,7 @@ Notably, the tree density is tied to a curriculum state. The trees gradually inc
 </video>
 
 In preperation for introducing LiDAR observation, I removed the angular velocity penalty. I assumed that the drone would be oscillating its heading to "scan" its environment with lidar.
+
 #### November 28, 2026 (22:51:53)
 
 <video controls playsinline preload="none">
@@ -105,6 +109,7 @@ In preperation for introducing LiDAR observation, I removed the angular velocity
 </video>
 
 This was the first simulation with LiDAR. I noticed that it crashed on the first iteration and doesn't orient the lidar towards its front. To fix this I increased the penalty for a crash, and added a small reward to align the X axis with the velocity vector.
+
 #### November 29, 2026 (00:12:10) - Initial view
 
 <video controls playsinline preload="none">
