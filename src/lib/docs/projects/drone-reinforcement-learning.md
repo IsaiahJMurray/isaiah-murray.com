@@ -32,7 +32,7 @@ The following diagram depicts the quadrotor navigation architecture in Isaac Sim
 ## Milestone 1
 My first milestone was to check that my home PC could run Isaac Sim and support RL. I logged in remotely, trained a locomotion policy for the example Ant robot and then ran the trained policy in simulation. The video shows the resulting locomotion.
 <video controls playsinline preload="metadata">
-  <source src="/images/projects/drone_reinforcement_learning/rl-video-step-0.mp4" type="image">
+  <source src="/images/projects/drone_reinforcement_learning/rl-video-step-0.mp4" type="video/mp4">
 </video>
 
 
@@ -48,12 +48,14 @@ Since Milestone 1 I've taken the Isaac Lab quadcopter example and turned it into
   <source src="/images/projects/drone_reinforcement_learning/2026-11-28_16-44-17.mp4" type="video/mp4">
 </video>
 This was the example behavior from the IsaacSim quadcopter learning project.
+
 #### November 28, 2026 (17:54:34)
 
 <video controls playsinline preload="none">
   <source src="/images/projects/drone_reinforcement_learning/2026-11-28_17-54-34.mp4" type="video/mp4">
 </video>
 My first step to adoptiong the example project was to alter the drone config to reflect the drone I made over the summer. I accidentally had the thrust ratio set to 1:9 instead of 9:1 in this simulation so the drones crashed repeatedly. This is a pretty funny failure that suprised me after the training run.
+
 #### November 28, 2026 (18:17:06)
 
 <video controls playsinline preload="none">
@@ -61,6 +63,7 @@ My first step to adoptiong the example project was to alter the drone config to 
 </video>
 
 After retuning the drone's properties, I changed the learning environment to have cylinders as trees, and made the size of the environment significantly larger. To help the drone move towards the goal I added a small incremental reward as the agent grew closer to the target. This specific run unfortunately had a really small scene time, so I had to increase it in the next recording.
+
 #### November 28, 2026 (18:38:36)
 
 <video controls playsinline preload="none">
