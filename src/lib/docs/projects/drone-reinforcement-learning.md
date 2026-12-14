@@ -85,17 +85,17 @@ These are exploratory results from one training run per row. The plain trained c
 
 Both clips are of the textured test at the same camera resolution and show individual runs. The table contains the full evaluation.
 
-### Same flight at two camera resolutions
+### Camera POVs
 
 <video controls playsinline preload="none" poster="/images/projects/drone_reinforcement_learning/camera_48_vs_96_poster.jpg" aria-label="Simulated forest replay comparing 48 x 48 and 96 x 96 camera inputs at the same poses">
   <source src="/images/projects/drone_reinforcement_learning/camera_48_vs_96.mp4" type="video/mp4">
 </video>
 
-The left panel shows the reference scene. The center and right panels show the two grayscale inputs at the same poses, with camera effects enabled.
+The left panel shows the reference scene. The center and right panels show the two grayscale inputs at the same poses.
 
-## ToF under brighter lighting
+## ToF with realistic lighting
 
-The shade trained 8x8 ToF policy got to 57.6% in shade and 18.4% (139/757) at a simulated 5,000 lux, with the modeled range in that condition dropping to around 0.8 m. A separate checkpoint trained at 5,000 lux got 0 of 151 in that same lighting. The shade trained checkpoint used 4k iterations and the bright trained checkpoint used 2k. The ToF lighting test and the camera texture and effects test both looked at different parts of the simulation.
+The shade trained 8x8 ToF policy got to 57.6% in shade and 18.4% (139/757) at a simulated 5,000 lux, with the modeled range in that condition dropping to around 0.8 m. A separate checkpoint trained at 5,000 lux got 0 of 151 in that same lighting. The shade trained checkpoint used 4k iterations and the bright trained checkpoint used 2k.
 
 <video controls playsinline preload="none" poster="/images/projects/drone_reinforcement_learning/tof_shade_vs_daylight_poster.jpg" aria-label="Simulated ToF range grid in shade and at 5,000 lux">
   <source src="/images/projects/drone_reinforcement_learning/tof_shade_vs_daylight.mp4" type="video/mp4">
