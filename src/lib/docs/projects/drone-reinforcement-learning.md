@@ -1,10 +1,10 @@
 ---
 title: Visual Vs. Geometric Autonomy Comparison
 subtitle: >
-  A comparison of visual vs. lidar-based sensing methods to train an obstacle avoiding autonomous drone control model
+  A simulated quadrotor navigation study comparing a grayscale camera and a multizone time-of-flight depth sensor
 slug: drone-reinforcement-learning
 date: '2026'
-updated: '2026-11-30'
+updated: '2026-12-13'
 tags:
 - autonomy
 - flight-control
@@ -18,16 +18,80 @@ heroImage:
 ---
 
 ## Overview
-For my Computational Robotics final project at Olin College of Engineering I'm developing and evaluating quadrotor autonomy in NVIDIA Isaac Sim. I'm interested in how the choice of sensor impacts a quadrotor's ability to navigate through a cluttered environment. My earlier swarm project was all about communication between the robots. This project is an extension of that work, looking at how an individual robot uses perception to control its motion.
+For my Computational Robotics final project at Olin College of Engineering I trained a simulated quadrotor to fly through a forest of cylindrical obstacles in NVIDIA Isaac Sim. The aim was to see how the choice of sensor affects whether or not the drone gets to its goal. My earlier project had been one on swarm communication. This one was about perception and how a single robot uses that to control its own motion.
 
-The MVP is a simulated quadrotor capable of navigating a simple course with static obstacles using a single sensor modality. For the camera based approach I'm proposing to train a reinforcement learning policy that maps camera observations to motor commands. My proposal included ROS 2 for data passing between the various components. I'm thinking of doing the observations and motor commands entirely in Isaac Sim to minimise the amount of integration work I have to do for the initial tests. I'm also contemplating adding a depth head to the model.
-
-My first stretch goal is to compare camera-based and depth-based navigation as I increase obstacle density. I'll be running both approaches on the same courses, same start and goal positions and just see how often each one gets to the goal and how often each one collides with an obstacle. Forest mapping is one application in that scenario as you need the drone to be able to navigate between the trees whilst collecting the imagery. A second stretch goal would be to take the imagery from a simulated flight and use that to reconstruct the scene via 3D Gaussian splatting.
+On 384 identical courses (trees as white cylinders on a gray ground) the grayscale camera achieved an average of 66.8% goal reach and the time of flight depth sensor 69.7%. The policy with no obstacle observations achieved 0/384.
 
 ### System Diagram
-The following diagram depicts the quadrotor navigation architecture in Isaac Sim. The top row shows the LiDAR prototype developed for Milestone 2 alongside the planned RGB camera variant. The lower panel shows how the LiDAR policy combines range measurements, vehicle state, and waypoint information into a single observation vector and maps it to flight-control commands.
+This milestone sketch shows the early depth sensor prototype along with the planned RGB camera variant. The final camera policy was grayscale. The lower panel shows how the depth policy combines range data, vehicle state and waypoint data to produce the flight control commands.
 <img src="/images/projects/drone_reinforcement_learning/IMG_4343.jpg" alt="System Diagram"/>
 
+
+## Final sensor comparison
+
+Both policies used PPO in Isaac Lab (Chosen due to its compatibility with NVIDIA graphics drivers & accurate lighting simulation) to navigate toward a waypoint in a forest of cylindrical obstacles. Both received the same 12 state and goal values and ran at 50 Hz, commanding collective thrust and roll, pitch, and yaw moments. The camera supplied 48 x 48 grayscale frames at 50 Hz. The multizone time-of-flight (ToF) depth sensor modeled the ST VL53L5CX, with an 8 x 8 range grid at 15 Hz.
+
+![48 x 48 grayscale camera observation](/images/projects/drone_reinforcement_learning/camera-observation.png)
+![8 x 8 time-of-flight range grid](/images/projects/drone_reinforcement_learning/tof-observation.png)
+
+### Original benchmark
+
+I trained two policies for each sensor from separate seeds in easy simulated conditions (a plain scene policy for the camera and a shade policy for ToF). Each of these used 256 parallel environments and 4,000 PPO rollout iterations.
+
+| Policy | Training seed 42 | Training seed 1 | Mean goal reach rate |
+| --- | ---: | ---: | ---: |
+| Camera, 48 x 48 | 68.1% (507/744) | 63.6% (360/566) | 65.9% |
+| ToF, 8 x 8 | 57.6% (304/528) | 71.9% (332/462) | 64.7% |
+| No obstacle sensor | 0 of 128 | | 0.0% |
+
+### Follow-up on 384 identical new courses
+
+I re-ran the frozen checkpoints on the same 384 previously unseen forest layouts and start/goal pairs. Each course had 500 trunks and each checkpoint got one full episode per course. Success was defined as getting within 0.5m of the waypoint (at less than 1.0m/s) prior to a collision, a height violation or a 25 second timeout.
+
+| Policy | Training seed 42 | Training seed 1 | Mean goal reach rate |
+| --- | ---: | ---: | ---: |
+| Camera, 48 x 48 | 67.4% (259/384) | 66.1% (254/384) | 66.8% |
+| ToF, 8 x 8 | 64.6% (248/384) | 74.7% (287/384) | 69.7% |
+| No obstacle sensor | 0 of 384 | | 0.0% |
+
+The depth sensor had a mean that was 2.9pp higher and its two training runs were 10.2 points apart. Which sensor came out on top depended on which checkpoints you looked at. This follow-up used different courses and a different episode counting methodology to the original benchmark.
+
+## Camera development by checkpoint
+
+I started off with a 48x48 camera trained on the plain scene, then trained another 48x48 policy with textures and camera effects. The final run took the input resolution up to 96x96. Each row uses the same checkpoint in both tests. The camera effects were noise, exposure error, vignetting and motion blur.
+
+| Camera checkpoint | Plain test | Textured test with camera effects | What changed |
+| --- | ---: | ---: | --- |
+| 48 x 48, trained plain | 68.1% (507/744) | 7.2% (85/1188) | The original policy struggled when the scene appearance changed. |
+| 48 x 48, trained textured | 13.6% (112/822) | 29.6% (206/697) | Training for the textured scene recovered 22.4 percentage points in that test. |
+| 96 x 96, trained textured | 1.1% (10/935) | 38.5% (175/454) | This run gained about 9 points in the textured test and transferred worse to the plain scene. |
+
+These are exploratory results from one training run per row. The plain trained checkpoint used 4k iterations and each of the textured trained check points used 2k.
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem;">
+  <figure style="margin: 0; min-width: 0;">
+    <figcaption><strong>48 x 48, plain-trained</strong></figcaption>
+    <video controls playsinline preload="none" aria-label="Plain-trained camera policy replay in the textured forest" style="width: 100%;">
+      <source src="/images/projects/drone_reinforcement_learning/camera-plain-trained-textured-test.mp4" type="video/mp4">
+    </video>
+  </figure>
+  <figure style="margin: 0; min-width: 0;">
+    <figcaption><strong>48 x 48, textured-trained</strong></figcaption>
+    <video controls playsinline preload="none" aria-label="Textured-trained camera policy replay in the textured forest" style="width: 100%;">
+      <source src="/images/projects/drone_reinforcement_learning/camera-textured-trained-textured-test.mp4" type="video/mp4">
+    </video>
+  </figure>
+</div>
+
+Both clips are of the textured test at the same camera resolution and show individual runs. The table contains the full evaluation.
+
+## ToF under brighter lighting
+
+The shade trained 8x8 ToF policy got to 57.6% in shade and 18.4% (139/757) at a simulated 5,000 lux, with the modeled range in that condition dropping to around 0.8 m. A separate checkpoint trained at 5,000 lux got 0 of 151 in that same lighting. The shade trained checkpoint used 4k iterations and the bright trained checkpoint used 2k. The ToF lighting test and the camera texture and effects test both looked at different parts of the simulation.
+
+### What I learned
+
+In the plain simulated forest we got similar goal reach rates with the low-res camera and the multizone depth sensor across the matched courses. Both policies of course performed poorly when the conditions changed. This was a simulation only comparison with two training runs per sensor in the main benchmark. The sensor rates and heading rewards were quite different between the camera and ToF.
 
 ## Milestone 1
 My first milestone was to check that my home PC could run Isaac Sim and support RL. I logged in remotely, trained a locomotion policy for the example Ant robot and then ran the trained policy in simulation. The video shows the resulting locomotion.
@@ -141,15 +205,10 @@ This is a recorded after reintroducing the angular velocity penalty. I am lookin
 
 #### November 29, 2026 (16:24:57) - LiDAR View
 <video controls playsinline preload="none">
-  <source src="\images\projects\drone_reinforcement_learning\rl-video-step-0 (1).mp4" type="video/mp4">
+  <source src="/images/projects/drone_reinforcement_learning/rl-video-step-0%20%281%29.mp4" type="video/mp4">
 </video>
 This is a recording with the lidar view as an annotation. Next I will introduce noise + ground pickup for the lidar to mimic real behavior.
 
 Looking at this lidar annotation, I think it would be really helpful to "pitch" the lidar more aggressively on the drone to get better preception when running obstacle avoidance.
 
 *Sidenote: CA Charlie Mawn suggested modeling lidar in a gimbal that kept heading parallel to ground. I think this is a pretty interesting approach and would be interested in modeling this if scope allows*
-## Milestone 3 + Future Timeline
-* Dec 8-9: Test the LiDAR policy. Count the successes, crashes and timeouts.
-* Dec 10-12: Build and test the camera policy.
-* Dec 13-14: Compare both policies on the same courses and put together the demo.
-* Dec 15: Demo the comparison. If the camera's not ready then do LiDAR vs the no sensor baseline.
